@@ -52,10 +52,10 @@ final class RegisterTest extends FunctionalTestCase
 
     public static function getFormData(array $overrideData = []): array
     {
-        return [
+        return $overrideData + [                                // données par défaut du formulaire d'inscription
             'register[username]' => 'username',
             'register[email]' => 'user@email.com',
-            'register[plainPassword]' => 'SuperPassword123!'
-        ] + $overrideData;
+            'register[plainPassword]' => 'SuperPassword123!',
+        ];
     }
 }

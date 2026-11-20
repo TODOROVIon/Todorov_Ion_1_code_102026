@@ -10,7 +10,7 @@ use App\Model\Entity\VideoGame;
 use App\Model\Entity\Review;
 use App\Model\Entity\User;
 
-class NotesMoyenne extends TestCase
+class NotesMoyenneTest extends TestCase
 {
     public static function dataProviderNotes(): array
     {
