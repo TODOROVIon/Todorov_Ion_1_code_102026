@@ -10,11 +10,12 @@ use App\Rating\CountRatingsPerValue;                                    //interf
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;             //aide a charger les fixtures dans le bon ordre, obligatoire pour charger les fixtures de review après les fixtures de user et videoGame
 use Doctrine\Persistence\ObjectManager;
-use Faker\Factory;
+use Faker\Generator;
 
 final class ReviewFixtures extends Fixture implements DependentFixtureInterface
 {
     public function __construct(
+        private readonly Generator $faker,
         private CalculateAverageRating $calculateAverageRating,
         private CountRatingsPerValue $countRatingsPerValue)
     {
@@ -39,20 +40,18 @@ final class ReviewFixtures extends Fixture implements DependentFixtureInterface
             "Continue comme ça"
             ];
 
-        $faker = Factory::create('fr_FR');
-
         $videoGames = $manager->getRepository(VideoGame::class)->findAll();
         $users = $manager->getRepository(User::class)->findAll();
 
         foreach ($videoGames as $videoGame) {
-            $randomNrReviews = $faker->numberBetween(1, 4);
+            $randomNrReviews = $this->faker->numberBetween(1, 4);
 
-            foreach($faker->randomElements($users, min($randomNrReviews, count($users))) as $user) {
+            foreach($this->faker->randomElements($users, min($randomNrReviews, count($users))) as $user) {
                 $review = (new Review())
                     ->setUser($user)
                     ->setVideoGame($videoGame)
-                    ->setRating($faker->numberBetween(1, 5))
-                    ->setComment($faker->randomElement($reviewComments));
+                    ->setRating($this->faker->numberBetween(1, 5))
+                    ->setComment($this->faker->randomElement($reviewComments));
                 $manager->persist($review);
                 }
             }
@@ -62,6 +61,8 @@ final class ReviewFixtures extends Fixture implements DependentFixtureInterface
                 $this->calculateAverageRating->calculateAverage($videoGame);
                 $this->countRatingsPerValue->countRatingsPerValue($videoGame);
         }
+
+        $manager->flush();                  // On flush à nouveau pour enregistrer les modifications apportées aux jeux vidéo (moyenne des notes et nombre de notes par valeur)
 
     }
 
