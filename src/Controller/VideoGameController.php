@@ -9,11 +9,13 @@ use App\List\ListFactory;
 use App\List\VideoGameList\Pagination;
 use App\Model\Entity\Review;
 use App\Model\Entity\VideoGame;
+use App\Security\Voter\VideoGameVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/', name: 'video_games_')]
@@ -25,8 +27,8 @@ final class VideoGameController extends AbstractController
         Pagination $pagination,
         Request $request,
         ListFactory $listFactory,
-    ): Response {
-        $videoGamesList = $listFactory->createVideoGamesList($pagination)->handleRequest($request);
+        ): Response {
+            $videoGamesList = $listFactory->createVideoGamesList($pagination)->handleRequest($request);
 
         return $this->render('views/video_games/list.html.twig', ['list' => $videoGamesList]);
     }
@@ -34,6 +36,13 @@ final class VideoGameController extends AbstractController
     #[Route('{slug}', name: 'show', methods: [Request::METHOD_GET, Request::METHOD_POST])]
     public function show(VideoGame $videoGame, EntityManagerInterface $entityManager, Request $request): Response
     {
+        if ($request->isMethod(Request::METHOD_POST)) {
+            if(null=== $this->getUser()) {
+                throw new HttpException(Response::HTTP_UNAUTHORIZED, '401 Unauthorized');       // l'utilisateur n'est pas connecté, il ne peut pas poster de review
+            }
+            $this->denyAccessUnlessGranted(VideoGameVoter::REVIEW, $videoGame);                 // l'utilisateur n'a pas le droit de poster une review pour ce jeu, il ne peut pas poster de review
+        }
+
         $review = new Review();
 
         $form = $this->createForm(ReviewType::class, $review)->handleRequest($request);
