@@ -45,6 +45,15 @@ final class FilterTest extends FunctionalTestCase
         self::assertSelectorCount($expected, 'article.game-card');                  // nombre de cartes affichées = attendu
     }
 
+    public function testIgnoredUnknownTags():void
+    {
+        $total = count( $this->getEntityManager()->getRepository(VideoGame::class)->findAll());
+        $this->get('/', ['limit' => 50,'filter' => ['tags' => [9999]]]);          //limit 50 = une seule page
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount($total, 'article.game-card');                        // nombre de cartes affichées = 0
+    }
+
     public function testShouldListTenVideoGames(): void
     {
         $this->get('/');
