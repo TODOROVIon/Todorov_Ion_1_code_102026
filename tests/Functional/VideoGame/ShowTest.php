@@ -49,8 +49,12 @@ final class ShowTest extends FunctionalTestCase
 
     public function testRedirectAfterSubmittingReview(): void
     {
-        $this->login('user+9@email.com');                       // connection en tant qu'utilisateur (user enregistré 0-9, sinon erreur)
-        $this->get('/jeu-video-12');                            // aller a la page du jeu vidéo
+        $em=$this->getEntityManager();
+        $email ='user+9@email.com';
+        $user=$em->getRepository(User::class)->findOneBy(['email'=>$email]);
+        $gameSlug=$em->getRepository(VideoGame::class)->findSlugNotReviewedByUser($user->getId())->getSlug();
+        $this->login($email);                       // connection en tant qu'utilisateur (user enregistré 0-9, sinon erreur)
+        $this->get("/{$gameSlug}");                            // aller a la page du jeu vidéo
 
         self::assertResponseIsSuccessful();                     // confirmation que la réponse est réussie
         self::assertSelectorExists('form[name="review"]');      // confirmation que le formulaire de review est présent
@@ -61,7 +65,7 @@ final class ShowTest extends FunctionalTestCase
         ]);
 
         self::assertResponseStatusCodeSame(302);                    // confirmation que la réponse est une redirection(302)
-        self::assertResponseRedirects('/jeu-video-12');              // confirmation que la redirection est vers la page du jeu vidéo
+        self::assertResponseRedirects("/{$gameSlug}");              // confirmation que la redirection est vers la page du jeu vidéo
     }
 
     public function testReviewPresent(): void
@@ -108,8 +112,12 @@ final class ShowTest extends FunctionalTestCase
 
     public function testUserCannotReviewSameGameTwice(): void
     {
+        $em = $this->getEntityManager();                                // récupération de l'EntityManager
         $email = 'user+2@email.com';
-        $gameSlug = 'jeu-video-20';
+        $user = $em->getRepository(User::class)->findOneBy([
+            'email' => $email
+            ]);                                                         // récupération de l'utilisateur connecté depuis bdd
+        $gameSlug = $em->getRepository(VideoGame::class)->findSlugNotReviewedByUser($user->getId())->getSlug();
         $this->login($email);                                       // connection en tant qu'utilisateur (user enregistré 0-9, sinon erreur)
         $rating= 3;
         $comment= 'Moyen, pas mal mais pas top !';

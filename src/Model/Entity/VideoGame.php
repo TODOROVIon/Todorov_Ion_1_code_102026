@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
+use App\Doctrine\Repository\VideoGameRepository;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -26,7 +27,7 @@ use Symfony\Component\Validator\Constraints\Range;
 use Vich\UploaderBundle\Mapping\Annotation\Uploadable;
 use Vich\UploaderBundle\Mapping\Annotation\UploadableField;
 
-#[Entity]
+#[Entity(repositoryClass: VideoGameRepository::class)]          // Indique que cette classe est une entité Doctrine et spécifie le repository associé
 #[UniqueEntity('slug')]
 #[Uploadable]
 class VideoGame

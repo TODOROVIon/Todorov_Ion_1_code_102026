@@ -66,4 +66,17 @@ final class VideoGameRepository extends ServiceEntityRepository
 
         return new Paginator($queryBuilder, fetchJoinCollection: true);
     }
+
+    public function findSlugNotReviewedByUser(int $userId): ?VideoGame
+    {
+        return $this->createQueryBuilder('vg')
+            ->leftJoin('vg.reviews', 'r', 'WITH', 'r.user = :userId')       // jointure gauche pour récupérer les avis de l'utilisateur
+            ->andWhere('r.id IS NULL')                                      // filtrer les jeux vidéo qui n'ont pas d'avis de l'utilisateur
+            ->setParameter('userId', $userId)                               // définition du paramètre pour l'ID de l'utilisateur
+            ->setMaxResults(1)                                              // limiter le résultat à un seul jeu vidéo
+            ->getQuery()
+            ->getOneOrNullResult()                                          // exécuter la requête et retourner le résultat ou null si aucun jeu vidéo n'est trouvé
+        ;
+
+    }
 }

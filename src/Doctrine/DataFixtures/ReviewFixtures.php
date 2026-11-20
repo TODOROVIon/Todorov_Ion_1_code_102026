@@ -46,23 +46,23 @@ final class ReviewFixtures extends Fixture implements DependentFixtureInterface
 
         foreach ($videoGames as $videoGame) {
             $randomNrReviews = $faker->numberBetween(1, 4);
-            $selecterUser = $faker->randomElements($users, min($randomNrReviews, count($users)));
-            
-            foreach ($selecterUser as $user) {
-                $review = new Review();
-                $review->setComment($faker->randomElement($reviewComments));
-                $review->setRating($faker->numberBetween(1, 10));
-                $review->setVideoGame($videoGame);
-                $review->setUser($user);
 
+            foreach($faker->randomElements($users, min($randomNrReviews, count($users))) as $user) {
+                $review = (new Review())
+                    ->setUser($user)
+                    ->setVideoGame($videoGame)
+                    ->setRating($faker->numberBetween(1, 5))
+                    ->setComment($faker->randomElement($reviewComments));
                 $manager->persist($review);
+                }
             }
+            $manager->flush();
 
-            $this->calculateAverageRating->calculateAverage($videoGame);
-            $this->countRatingsPerValue->countRatingsPerValue($videoGame);
+            foreach ($videoGames as $videoGame) {
+                $this->calculateAverageRating->calculateAverage($videoGame);
+                $this->countRatingsPerValue->countRatingsPerValue($videoGame);
         }
 
-        $manager->flush();
     }
 
     public function getDependencies(): array
