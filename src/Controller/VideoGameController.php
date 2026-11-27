@@ -27,8 +27,8 @@ final class VideoGameController extends AbstractController
         Pagination $pagination,
         Request $request,
         ListFactory $listFactory,
-        ): Response {
-            $videoGamesList = $listFactory->createVideoGamesList($pagination)->handleRequest($request);
+    ): Response {
+        $videoGamesList = $listFactory->createVideoGamesList($pagination)->handleRequest($request);
 
         return $this->render('views/video_games/list.html.twig', ['list' => $videoGamesList]);
     }
@@ -37,7 +37,7 @@ final class VideoGameController extends AbstractController
     public function show(VideoGame $videoGame, EntityManagerInterface $entityManager, Request $request): Response
     {
         if ($request->isMethod(Request::METHOD_POST)) {
-            if(null=== $this->getUser()) {
+            if (null === $this->getUser()) {
                 throw new HttpException(Response::HTTP_UNAUTHORIZED, '401 Unauthorized');       // l'utilisateur n'est pas connecté, il ne peut pas poster de review
             }
             $this->denyAccessUnlessGranted(VideoGameVoter::REVIEW, $videoGame);                 // l'utilisateur n'a pas le droit de poster une review pour ce jeu, il ne peut pas poster de review
@@ -53,6 +53,7 @@ final class VideoGameController extends AbstractController
             $review->setUser($this->getUser());
             $entityManager->persist($review);
             $entityManager->flush();
+
             return $this->redirectToRoute('video_games_show', ['slug' => $videoGame->getSlug()]);
         }
 

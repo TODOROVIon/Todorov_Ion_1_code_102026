@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use App\Doctrine\Repository\VideoGameRepository;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -27,7 +25,7 @@ use Symfony\Component\Validator\Constraints\Range;
 use Vich\UploaderBundle\Mapping\Annotation\Uploadable;
 use Vich\UploaderBundle\Mapping\Annotation\UploadableField;
 
-#[Entity(repositoryClass: VideoGameRepository::class)]          // Indique que cette classe est une entité Doctrine et spécifie le repository associé
+#[Entity(repositoryClass: VideoGameRepository::class)] // Indique que cette classe est une entité Doctrine et spécifie le repository associé
 #[UniqueEntity('slug')]
 #[Uploadable]
 class VideoGame
@@ -60,10 +58,10 @@ class VideoGame
     private string $description;
 
     #[Column(type: Types::DATE_IMMUTABLE)]
-    private DateTimeInterface $releaseDate;
+    private \DateTimeInterface $releaseDate;
 
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private DateTimeImmutable $updatedAt;
+    private \DateTimeImmutable $updatedAt;
 
     #[Column(type: Types::TEXT, nullable: true)]
     private ?string $test = null;
@@ -96,7 +94,7 @@ class VideoGame
         $this->numberOfRatingsPerValue = new NumberOfRatingPerValue();
         $this->tags = new ArrayCollection();
         $this->reviews = new ArrayCollection();
-        $this->updatedAt = new DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -112,6 +110,7 @@ class VideoGame
     public function setTitle(string $title): VideoGame
     {
         $this->title = $title;
+
         return $this;
     }
 
@@ -125,7 +124,7 @@ class VideoGame
         $this->imageFile = $imageFile;
 
         if (null !== $imageFile) {
-            $this->updatedAt = new DateTimeImmutable();
+            $this->updatedAt = new \DateTimeImmutable();
         }
     }
 
@@ -137,6 +136,7 @@ class VideoGame
     public function setImageName(?string $imageName): VideoGame
     {
         $this->imageName = $imageName;
+
         return $this;
     }
 
@@ -148,6 +148,7 @@ class VideoGame
     public function setImageSize(?int $imageSize): VideoGame
     {
         $this->imageSize = $imageSize;
+
         return $this;
     }
 
@@ -164,17 +165,19 @@ class VideoGame
     public function setDescription(string $description): VideoGame
     {
         $this->description = $description;
+
         return $this;
     }
 
-    public function getReleaseDate(): DateTimeInterface
+    public function getReleaseDate(): \DateTimeInterface
     {
         return $this->releaseDate;
     }
 
-    public function setReleaseDate(DateTimeInterface $releaseDate): VideoGame
+    public function setReleaseDate(\DateTimeInterface $releaseDate): VideoGame
     {
         $this->releaseDate = $releaseDate;
+
         return $this;
     }
 
@@ -186,6 +189,7 @@ class VideoGame
     public function setTest(?string $test): VideoGame
     {
         $this->test = $test;
+
         return $this;
     }
 
@@ -197,6 +201,7 @@ class VideoGame
     public function setRating(?int $rating): VideoGame
     {
         $this->rating = $rating;
+
         return $this;
     }
 
@@ -208,6 +213,7 @@ class VideoGame
     public function setAverageRating(?int $averageRating): VideoGame
     {
         $this->averageRating = $averageRating;
+
         return $this;
     }
 

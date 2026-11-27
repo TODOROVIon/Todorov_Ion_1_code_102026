@@ -20,6 +20,7 @@ final class ShowTest extends FunctionalTestCase
         yield 'commentaire vide' => [['rating' => 5, 'comment' => '']];
         yield 'commentaire trop long' => [['rating' => 5, 'comment' => str_repeat('a', 1001)]];
     }
+
     public function testUserNonConnectedCannotViewForm(): void      // test pour vérifier que l'utilisateur non connecté ne peut pas voir le formulaire de review
     {
         $this->get('/jeu-video-1');
@@ -62,6 +63,7 @@ final class ShowTest extends FunctionalTestCase
         ]);                                                         // compter le nombre d'avis pour cet utilisateur et ce jeu vidéo
         self::assertSame(0, $count);                                // confirmation que le nombre d'avis est bien 0 car l'avis invalide n'a pas été enregistré
     }
+
     public function testShouldShowVideoGame(): void                 // test pour vérifier que la page du jeu vidéo s'affiche correctement
     {
         $this->get('/jeu-video-1');
@@ -72,8 +74,8 @@ final class ShowTest extends FunctionalTestCase
     public function testShouldAddReview(): void                     // test pour vérifier que l'utilisateur connecté peut poster une review
     {
         $this->login('user+2@email.com');                       // connection en tant qu'utilisateur
-        $crawler = $this->get('/jeu-video-10');                  //aller a la page du jeu vidéo
-        
+        $crawler = $this->get('/jeu-video-10');                  // aller a la page du jeu vidéo
+
         self::assertResponseIsSuccessful();                     // confirmation que la réponse est réussie
         self::assertSelectorExists('form[name="review"]');      // confirmation que le formulaire de review est présent
 
@@ -91,7 +93,7 @@ final class ShowTest extends FunctionalTestCase
         $em = $this->getEntityManager();                        // récupération de l'EntityManager
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'user+2@email.com']);                        // récupération de l'utilisateur connecté depuis bdd
         $videoGame = $em->getRepository(VideoGame::class)->findOneBy(['slug' => 'jeu-video-10']);                    // récupération du jeu vidéo depuis bdd
-        $review = $em->getRepository(Review::class)->findOneBy(['user' => $user, 'videoGame' => $videoGame]);       // recuperer l'avis 
+        $review = $em->getRepository(Review::class)->findOneBy(['user' => $user, 'videoGame' => $videoGame]);       // recuperer l'avis
 
         self::assertNotNull($review);                                   // confirmation que l'avis a été créé
         self::assertEquals(5, $review->getRating());                    // confirmation que la note de l'avis est correcte
@@ -100,10 +102,10 @@ final class ShowTest extends FunctionalTestCase
 
     public function testRedirectAfterSubmittingReview(): void       // test pour vérifier que l'utilisateur est redirigé vers la page du jeu vidéo après avoir soumis une review
     {
-        $em=$this->getEntityManager();
-        $email ='user+9@email.com';
-        $user=$em->getRepository(User::class)->findOneBy(['email'=>$email]);
-        $gameSlug=$em->getRepository(VideoGame::class)->findSlugNotReviewedByUser($user->getId())->getSlug();
+        $em = $this->getEntityManager();
+        $email = 'user+9@email.com';
+        $user = $em->getRepository(User::class)->findOneBy(['email' => $email]);
+        $gameSlug = $em->getRepository(VideoGame::class)->findSlugNotReviewedByUser($user->getId())->getSlug();
         $this->login($email);                       // connection en tant qu'utilisateur (user enregistré 0-9, sinon erreur)
         $this->get("/{$gameSlug}");                            // aller a la page du jeu vidéo
 
@@ -121,10 +123,10 @@ final class ShowTest extends FunctionalTestCase
 
     public function testReviewPresent(): void                       // test pour vérifier que l'avis est bien présent dans la base de données après avoir été soumis
     {
-        $person='user+4@email.com';
-        $game= 'jeu-video-15';
-        $rating= 3;
-        $comment= 'Moyen, pas mal mais pas top !';
+        $person = 'user+4@email.com';
+        $game = 'jeu-video-15';
+        $rating = 3;
+        $comment = 'Moyen, pas mal mais pas top !';
 
         $this->login($person);                          // connection en tant qu'utilisateur (user enregistré 0-9, sinon erreur)
         $this->get("/{$game}");                         // aller a la page du jeu vidéo
@@ -132,21 +134,21 @@ final class ShowTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();                 // confirmation que la réponse est réussie
 
         self::assertSelectorExists('form[name="review"]');  // confirmation que le formulaire de review est présent
-        
+
         $this->client->submitForm('Poster', [                   // soumission du formulaire avec les données de l'avis
             'review[rating]' => $rating,
             'review[comment]' => $comment,
         ]);
-        
+
         self::assertResponseRedirects("/{$game}");                      // confirmation que la réponse est une redirection vers la page du jeu vidéo
         $this->client->followRedirect();                                // suivre la redirection
-        
+
         self::assertSelectorNotExists('form[name="review"]');           // confirmation que le formulaire de review est présent
 
         $em = $this->getEntityManager();                                // récupération de l'EntityManager
         $user = $em->getRepository(User::class)->findOneBy([
-            'email' => $person
-            ]);                                                         // récupération de l'utilisateur connecté depuis bdd
+            'email' => $person,
+        ]);                                                         // récupération de l'utilisateur connecté depuis bdd
         $review = $em->getRepository(Review::class)->findOneBy([
             'user' => $user,
             'videoGame' => $em->getRepository(VideoGame::class)->findOneBy([
@@ -158,7 +160,6 @@ final class ShowTest extends FunctionalTestCase
         self::assertSame($rating, $review->getRating());                // confirmation que la   note de l'avis est correcte
 
         self::assertSame($comment, $review->getComment());              // confirmation que le commentaire de l'avis est correct
-
     }
 
     public function testUserCannotReviewSameGameTwice(): void       // test pour vérifier que l'utilisateur ne peut pas poster une deuxième review pour le même jeu vidéo
@@ -166,22 +167,22 @@ final class ShowTest extends FunctionalTestCase
         $em = $this->getEntityManager();                                // récupération de l'EntityManager
         $email = 'user+2@email.com';
         $user = $em->getRepository(User::class)->findOneBy([
-            'email' => $email
-            ]);                                                         // récupération de l'utilisateur connecté depuis bdd
+            'email' => $email,
+        ]);                                                         // récupération de l'utilisateur connecté depuis bdd
         $gameSlug = $em->getRepository(VideoGame::class)->findSlugNotReviewedByUser($user->getId())->getSlug();
         $this->login($email);                                       // connection en tant qu'utilisateur (user enregistré 0-9, sinon erreur)
-        $rating= 3;
-        $comment= 'Moyen, pas mal mais pas top !';
-        $newRating= 5;
-        $newComment= 'Super jeu !';
+        $rating = 3;
+        $comment = 'Moyen, pas mal mais pas top !';
+        $newRating = 5;
+        $newComment = 'Super jeu !';
 
         $crawler = $this->get("/{$gameSlug}");                                 // aller a la page du jeu vidéo
         self::assertSelectorExists('form[name="review"]');          // confirmation que le formulaire de review est présent
         $token = $crawler->filter('input[name="review[_token]"]')->attr('value');  // récupération du token CSRF du formulaire de review
-        $this->client->submitForm('Poster', ['review'=>[                       // soumission du formulaire avec les données de l'avis
+        $this->client->submitForm('Poster', ['review' => [                       // soumission du formulaire avec les données de l'avis
             'rating' => $rating,
             'comment' => $comment,
-            '_token' => $token
+            '_token' => $token,
         ]]);
         self::assertResponseRedirects("/{$gameSlug}");              // confirmation que la réponse est une redirection vers la page du jeu vidéo
 
@@ -193,18 +194,18 @@ final class ShowTest extends FunctionalTestCase
             'review' => [                                                // soumission d'une nouvelle review pour le même jeu vidéo
                 'rating' => $newRating,
                 'comment' => $newComment,
-                '_token' => $token
-        ]]);
+                '_token' => $token,
+            ]]);
         self::assertResponseStatusCodeSame(403);                        // confirmation que la réponse est une erreur 403 (Forbidden) car l'utilisateur ne peut pas poster une deuxième review pour le même jeu
 
         $em = $this->getEntityManager();                                // récupération de l'EntityManager
         $count = $em->getRepository(Review::class)->count([
             'user' => $em->getRepository(User::class)->findOneBy([
-                'email' => $email
-                ]),
+                'email' => $email,
+            ]),
             'videoGame' => $em->getRepository(VideoGame::class)->findOneBy([
-                'slug' => $gameSlug
-                ]),
+                'slug' => $gameSlug,
+            ]),
         ]);                                                             // compter le nombre d'avis pour cet utilisateur et ce jeu vidéo
         self::assertSame(1, $count);                                    // confirmation que le nombre d'avis est bien 1
     }
