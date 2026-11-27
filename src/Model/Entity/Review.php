@@ -11,6 +11,8 @@ use Doctrine\ORM\Mapping\GeneratedValue;
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Constraints\Range;
 
@@ -36,6 +38,8 @@ class Review
     private int $rating;
 
     #[Column(type: Types::TEXT, nullable: true)]
+    #[Length(max: 500)]
+    #[NotBlank]
     private ?string $comment = null;
 
     public function getId(): ?int

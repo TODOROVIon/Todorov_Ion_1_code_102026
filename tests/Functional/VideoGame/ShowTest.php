@@ -41,7 +41,7 @@ final class ShowTest extends FunctionalTestCase
     /**
      * @dataProvider provideInvalidReviewData
      */
-    public function testInvalidReviesIsRejected(array $invalidData): void                  // test pour vérifier que l'utilisateur connecté ne peut pas poster une review invalide
+    public function testInvalidReviewIsRejected(array $invalidData): void                  // test pour vérifier que l'utilisateur connecté ne peut pas poster une review invalide
     {
         $em = $this->getEntityManager();
         $email = 'user+3@email.com';
@@ -53,7 +53,7 @@ final class ShowTest extends FunctionalTestCase
         self::assertSelectorExists('form[name="review"]');          // confirmation que le formulaire de review est présent
         $token = $crawler->filter('input[name="review[_token]"]')->attr('value');  // récupération du token CSRF du formulaire
         $this->client->request('POST', "/{$gameSlug}", [
-            'review' => $invalidData, ['_token' => $token]]);
+            'review' => $invalidData + ['_token' => $token]]);
         self::assertResponseStatusCodeSame(422);                    // confirmation que la réponse est une erreur 422 (Unprocessable Entity) car les données sont invalides
 
         $count = $em->getRepository(Review::class)->count([
