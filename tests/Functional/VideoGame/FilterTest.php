@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\VideoGame;
 
-use App\Model\Entity\Tag;
 use App\Model\Entity\VideoGame;
 use App\Tests\Functional\FunctionalTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class FilterTest extends FunctionalTestCase
 {
@@ -18,31 +18,64 @@ final class FilterTest extends FunctionalTestCase
         yield '2 tags'=>[['RPG', 'Simulation']];
         yield '3 tags'=>[['RPG', 'Simulation','Strategy']];
     }
+    public static function provideNumberTag(): iterable
+    {
+        yield 'aucun tag'=>[0];
+        yield 'un seul tag'=>[1];
+        yield 'deux tags'=>[2];
+        yield '3 tags'=>[3];
+    }
 
     /**
-     * @dataProvider provideTagNames
+     * @dataProvider provideNumberTag
      */
-    public function testShouldFilterVideoGamesByTags(array $tagNames): void
+    public function testShouldFilterVideoGamesByTags(int $tagNumber): void
     {
-        $em=$this->getEntityManager();
+        $crawler = $this->get('/');
+        self::assertResponseIsSuccessful();
 
-        $tagIds =[];                                                                // noms de tags -> ids
-        foreach ($tagNames as $name) {
-            $tagIds[] = $em->getRepository(Tag::class)->findOneBy(['name'=>$name])->getId();
+        $form = $crawler->filter('form[name=filter]')->form();
+        $checkboxes = array_slice($form['filter[tags]'], 0, $tagNumber);        
+        self::assertCount(
+            $tagNumber,
+            $checkboxes,
+            'Pas assez de tags dans le formulaire pour ce test');
+        $tags =[];
+
+        foreach ($checkboxes as $checkbox) {
+            $checkbox->tick();                            //tick c'est une action du cochée la case
+            $tags[] =trim($checkbox->getLabel()->textContent);
         }
 
-        $expected = count(array_filter(                                             // attendu calculé en PHP
-            $em->getRepository(VideoGame::class)->findAll(),
-            function (VideoGame $game) use ($tagNames):bool {
-                $gameTagNames = $game->getTags()->map(fn (Tag $tag): string => $tag->getName())->toArray();
-                return []=== array_diff($tagNames, $gameTagNames);                  //le jeu possède tous les tags demandés
-            }
-        ));
-
-        $this->get('/', ['limit' => 50,'filter' => ['tags' => $tagIds]]);          //limit 50 = une seule page
-
+        $crawler = $this->client->submit($form);
         self::assertResponseIsSuccessful();
-        self::assertSelectorCount($expected, 'article.game-card');                  // nombre de cartes affichées = attendu
+
+        $videoGames = $crawler->filter('article.game-card');
+
+        if([] === $tags){
+            self::assertCount(
+                10,
+                $videoGames,
+                'Pas assez de jeux vidéo affichés pour ce test');
+        }
+
+        $videoGames->each(
+            static function(Crawler $videoGame) use ($tags): void {
+                $gameTagNames = $videoGame->filter('.game-card-tags .tag')->each(
+                    static fn (Crawler $tag): string => trim($tag->text()));
+
+            foreach ($tags as $tag) {
+                self::assertContains(
+                    $tag,
+                    $gameTagNames,
+                    sprintf(
+                        "Un jeu vidéo affiché ne possède pas tous les tags demandés",
+                        $videoGame->filter('.game-card-title')->text(),
+                        $tag,
+                    )
+                );
+            }
+        });
     }
 
     public function testIgnoredUnknownTags():void
@@ -52,6 +85,15 @@ final class FilterTest extends FunctionalTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorCount($total, 'article.game-card');                        // nombre de cartes affichées = 0
+    }
+
+    
+
+    public function testShouldIgnoreNonExistentTag ():void{
+        $this->get('/',['filter' => ['tags'=>['0']]]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(10,'article.game-card');
     }
 
     public function testShouldListTenVideoGames(): void
