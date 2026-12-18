@@ -1,0 +1,121 @@
+cat > .github/workflows/ci.yml <<'EOF'
+#   1. build   : installation des dépendances Composer (mises en cache)
+#   2. quality : PHP CS Fixer
+#   3. test    : PHPUnit sur MySQL, rapport JUnit et couverture de code
+
+name: CI
+
+# Lancé sur les push vers main et ci-pipeline, et sur chaque pull request
+on:
+  push:
+    branches: [main, ci-pipeline]
+  pull_request:
+
+# Variables communes à tous les jobs
+env:
+  PHP_VERSION: "8.3"
+  APP_ENV: test
+  COMPOSER_NO_INTERACTION: "1"
+
+jobs:
+  # ---------- 1. BUILD ----------
+  composer:
+    name: Composer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: intl, mbstring, pdo_mysql, pgsql, zip
+          tools: composer
+
+      - run: touch .env
+      - run: composer validate --strict --no-check-publish
+
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --prefer-dist --no-progress --no-scripts
+
+  # ---------- 2. QUALITY ----------
+  php-cs-fixer:
+    name: PHP CS Fixer
+    needs: composer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: intl, mbstring, pdo_mysql, pgsql, zip
+          tools: composer
+      - run: touch .env
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('composer.lock') }}
+      - run: composer install --prefer-dist --no-progress --no-scripts
+      - run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+  # ---------- 3. TEST ----------
+  phpunit:
+    name: PHPUnit
+    needs: composer
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: critipixel_ion
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -pcritipixel_ion"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: "mysql://root:critipixel_ion@127.0.0.1:3306/critipixel?serverVersion=8.0&charset=utf8mb4"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: intl, mbstring, pdo_mysql, pgsql, zip
+          coverage: pcov
+          tools: composer
+      - run: touch .env
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('composer.lock') }}
+      - run: composer install --prefer-dist --no-progress --no-scripts
+
+      - run: php bin/console doctrine:database:create --if-not-exists --env=test
+      - run: php bin/console doctrine:migrations:migrate --no-interaction --env=test
+      - run: php bin/console doctrine:fixtures:load --no-interaction --env=test
+
+      - run: php bin/console importmap:install
+      - run: php bin/console sass:build --env=test
+
+
+      - run: >
+          vendor/bin/phpunit --testdox --colors=never
+          --log-junit phpunit-report.xml
+          --coverage-text --coverage-cobertura coverage.xml
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapports-tests
+          path: |
+            phpunit-report.xml
+            coverage.xml
+EOF
