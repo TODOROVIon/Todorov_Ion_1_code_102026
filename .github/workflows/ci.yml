@@ -1,4 +1,3 @@
-cat > .github/workflows/ci.yml <<'EOF'
 #   1. build   : installation des dépendances Composer (mises en cache)
 #   2. quality : PHP CS Fixer
 #   3. test    : PHPUnit sur MySQL, rapport JUnit et couverture de code
@@ -118,4 +117,3 @@ jobs:
           path: |
             phpunit-report.xml
             coverage.xml
-EOF
