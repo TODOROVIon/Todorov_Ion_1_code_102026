@@ -1,5 +1,5 @@
 #   1. build   : installation des dépendances Composer (mises en cache)
-#   2. quality : PHP CS Fixer
+#   2. quality : PHP CS Fixer et PHPStan
 #   3. test    : PHPUnit sur MySQL, rapport JUnit et couverture de code
 
 name: CI
@@ -60,10 +60,34 @@ jobs:
       - run: composer install --prefer-dist --no-progress --no-scripts
       - run: vendor/bin/php-cs-fixer fix --dry-run --diff
 
+  phpstan:
+    name: PHPStan
+    needs: composer
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: dev
+      APP_SECRET: critipixel_ion
+      DATABASE_URL: "mysql://root:critipixel_ion@127.0.0.1:3306/critipixel?serverVersion=8.0&charset=utf8mb4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: intl, mbstring, pdo_mysql, pgsql, zip
+          tools: composer
+      - run: touch .env
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('composer.lock') }}
+      - run: composer install --prefer-dist --no-progress --no-scripts
+      - run: php bin/console cache:warmup --env=dev
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
   # ---------- 3. TEST ----------
   phpunit:
     name: PHPUnit
-    needs: composer
+    needs: [composer, php-cs-fixer, phpstan]
     runs-on: ubuntu-latest
 
     services:
