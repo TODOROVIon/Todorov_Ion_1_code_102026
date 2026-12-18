@@ -123,8 +123,12 @@ final class ShowTest extends FunctionalTestCase
 
     public function testReviewPresent(): void                       // test pour vérifier que l'avis est bien présent dans la base de données après avoir été soumis
     {
+        $em = $this->getEntityManager();                                // récupération de l'EntityManager
         $person = 'user+4@email.com';
-        $game = 'jeu-video-15';
+        $user = $em->getRepository(User::class)->findOneBy([
+            'email' => $person,
+        ]);                                                         // récupération de l'utilisateur connecté depuis bdd
+        $game = $em->getRepository(VideoGame::class)->findSlugNotReviewedByUser($user->getId())->getSlug();
         $rating = 3;
         $comment = 'Moyen, pas mal mais pas top !';
 
@@ -145,10 +149,6 @@ final class ShowTest extends FunctionalTestCase
 
         self::assertSelectorNotExists('form[name="review"]');           // confirmation que le formulaire de review est présent
 
-        $em = $this->getEntityManager();                                // récupération de l'EntityManager
-        $user = $em->getRepository(User::class)->findOneBy([
-            'email' => $person,
-        ]);                                                         // récupération de l'utilisateur connecté depuis bdd
         $review = $em->getRepository(Review::class)->findOneBy([
             'user' => $user,
             'videoGame' => $em->getRepository(VideoGame::class)->findOneBy([
