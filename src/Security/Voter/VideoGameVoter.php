@@ -25,6 +25,6 @@ class VideoGameVoter extends Voter
         }
 
         return !$subject->hasAlreadyReview($user);
-        //return true;
+        // return true;
     }
 }
